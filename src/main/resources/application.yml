@@ -1,0 +1,49 @@
+spring:
+  data:
+    redis:
+      host: redis-16332.crce292.ap-south-1-2.ec2.cloud.redislabs.com
+      port: 16332
+      password: Bc4J6voSnHlxhFau4ys2IhT1EBmWTBXQ
+
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: gateway-client
+            client-secret: pkpltCuVAaCOV9hd37OizDkPoOdYcKE3
+            authorization-grant-type: authorization_code
+            scope: openid
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:9090/realms/ratelimiter
+
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9090/realms/ratelimiter
+
+  cloud:
+    gateway:
+      routes:
+        - id: mock_route
+          uri: http://localhost:8080
+          predicates:
+            - Path=/gateway/test/**
+          filters:
+            - TokenRelay
+            - StripPrefix=2
+            - name: RequestRateLimiter 
+              args:
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 300
+                redis-rate-limiter.requestedTokens: 30
+                key-resolver: "#{@userKeyResolvePrincipal}"
+
+
+logging:
+  file:
+    name: NAMAN1_ratelimiter.log
+  level:
+    org.springframework: DEBUG
+    org.springframework.cloud.gateway: TRACE
+    org.springframework.data.redis: DEBUG
